@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.nyc_output/
+
+# Scan outputs are produced by the pipeline and stored in S3, not Git
+reports/*
+!reports/README.md
+
+# Local zips and OS files
+*.zip
+.DS_Store
+Thumbs.db
+aws/rendered/
+.app.pid

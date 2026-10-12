@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WriteOwnLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:<REGION>:<ACCOUNT_ID>:log-group:/aws/codebuild/cloudinnovate-sec-dast",
+        "arn:aws:logs:<REGION>:<ACCOUNT_ID>:log-group:/aws/codebuild/cloudinnovate-sec-dast:*"
+      ]
+    },
+    {
+      "Sid": "PipelineArtifactsReadWrite",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::<ARTIFACT_BUCKET>/*"
+    },
+    {
+      "Sid": "UploadZapReportsOnly",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<REPORT_BUCKET>/reports/zap/*"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "cloudinnovate-ci-build",
+  "description": "CloudInnovate DevSecOps pipeline project (cloudinnovate-ci-build)",
+  "source": { "type": "CODEPIPELINE", "buildspec": "buildspec.yml" },
+  "artifacts": { "type": "CODEPIPELINE" },
+  "environment": {
+    "type": "LINUX_CONTAINER",
+    "image": "aws/codebuild/standard:7.0",
+    "computeType": "BUILD_GENERAL1_SMALL",
+    "privilegedMode": false,
+    "environmentVariables": [
+      { "name": "REPORT_BUCKET", "value": "<REPORT_BUCKET>", "type": "PLAINTEXT" }
+    ]
+  },
+  "serviceRole": "arn:aws:iam::<ACCOUNT_ID>:role/cloudinnovate-codebuild-ci-role",
+  "timeoutInMinutes": 10,
+  "queuedTimeoutInMinutes": 15,
+  "logsConfig": {
+    "cloudWatchLogs": { "status": "ENABLED", "groupName": "/aws/codebuild/cloudinnovate-ci-build" }
+  }
+}

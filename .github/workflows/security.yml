@@ -1,0 +1,94 @@
+# OPTIONAL fast-feedback workflow. AWS CodePipeline remains the primary orchestrator.
+#
+# The course problem statement mentions GitHub Actions in its objective but uses CodePipeline in
+# its tasks. This workflow runs the SAME scripts on pull requests so developers see results before
+# merge. It never deploys, so it cannot conflict with the pipeline.
+#
+# Needs a repository secret named SNYK_TOKEN (Settings > Secrets and variables > Actions).
+# Secrets are not available to workflows triggered from forks; the Snyk job will report an
+# execution failure there (by design: never a silent pass).
+name: security
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: reports/test-results.xml
+
+  snyk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      SNYK_SEVERITY_THRESHOLD: high
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install -g snyk
+      - run: bash scripts/run-snyk-scans.sh
+      - run: node scripts/security-gate.js --expect snyk_sca,snyk_code --out reports/gate-summary-sast.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snyk-reports
+          path: |
+            reports/snyk-*
+            reports/scan-status.txt
+            reports/gate-summary-sast.json
+
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    env:
+      ZAP_FAIL_RISK: high
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: mkdir -p reports
+      - run: bash scripts/start-test-app.sh
+      - run: bash scripts/run-zap-baseline.sh
+      - run: bash scripts/stop-test-app.sh
+        if: always()
+      - run: node scripts/security-gate.js --expect zap --out reports/gate-summary-dast.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-reports
+          path: |
+            reports/zap-baseline.*
+            reports/scan-status.txt
+            reports/gate-summary-dast.json

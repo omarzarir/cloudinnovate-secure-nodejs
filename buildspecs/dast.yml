@@ -1,0 +1,39 @@
+version: 0.2
+
+# CodeBuild project 3 of 4: cloudinnovate-sec-dast  (OWASP ZAP baseline against the local test app)
+# Pipeline stage: "Security-DAST". Input: SourceArtifact. Output: DastReports.
+# Project setting: buildspec = buildspecs/dast.yml, and Privileged mode ENABLED (needed for Docker).
+
+env:
+  variables:
+    TARGET_URL: "http://127.0.0.1:3000"            # local test app only; the scripts refuse other targets
+    ZAP_IMAGE: "ghcr.io/zaproxy/zaproxy:stable"
+    ZAP_FAIL_RISK: "high"                           # informational | low | medium | high
+    ZAP_MIN_CONFIDENCE: "low"                       # low | medium | high
+    ZAP_SPIDER_MINUTES: "1"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - npm ci --omit=dev
+      - docker info > /dev/null || (echo "Docker daemon unavailable. Enable Privileged mode on this CodeBuild project." && exit 1)
+      - docker pull "$ZAP_IMAGE"
+  build:
+    commands:
+      - mkdir -p reports
+      - bash scripts/start-test-app.sh
+      - bash scripts/run-zap-baseline.sh
+      - bash scripts/stop-test-app.sh
+      - node scripts/security-gate.js --expect zap --out reports/gate-summary-dast.json
+    finally:
+      - bash scripts/stop-test-app.sh
+      - bash scripts/upload-reports.sh zap "reports/zap-baseline.*" "reports/scan-status.txt" "reports/gate-summary-dast.json" "reports/app.log"
+
+artifacts:
+  name: DastReports
+  files:
+    - "reports/zap-baseline.*"
+    - "reports/scan-status.txt"
+    - "reports/gate-summary-dast.json"

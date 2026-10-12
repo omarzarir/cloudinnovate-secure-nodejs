@@ -1,0 +1,91 @@
+{
+  "pipeline": {
+    "name": "cloudinnovate-secure-nodejs",
+    "pipelineType": "V2",
+    "roleArn": "arn:aws:iam::<ACCOUNT_ID>:role/cloudinnovate-codepipeline-role",
+    "artifactStore": { "type": "S3", "location": "<ARTIFACT_BUCKET>" },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "GitHub-Source",
+            "actionTypeId": { "category": "Source", "owner": "AWS", "provider": "CodeStarSourceConnection", "version": "1" },
+            "configuration": {
+              "ConnectionArn": "<CONNECTION_ARN>",
+              "FullRepositoryId": "<GITHUB_OWNER>/cloudinnovate-secure-nodejs",
+              "BranchName": "main",
+              "OutputArtifactFormat": "CODE_ZIP",
+              "DetectChanges": "true"
+            },
+            "outputArtifacts": [ { "name": "SourceArtifact" } ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Build-Test",
+        "actions": [
+          {
+            "name": "Build-and-Test",
+            "actionTypeId": { "category": "Build", "owner": "AWS", "provider": "CodeBuild", "version": "1" },
+            "configuration": { "ProjectName": "cloudinnovate-ci-build" },
+            "inputArtifacts": [ { "name": "SourceArtifact" } ],
+            "outputArtifacts": [ { "name": "BuildReports" } ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Security-SCA-SAST",
+        "actions": [
+          {
+            "name": "Snyk-SCA-SAST",
+            "actionTypeId": { "category": "Build", "owner": "AWS", "provider": "CodeBuild", "version": "1" },
+            "configuration": { "ProjectName": "cloudinnovate-sec-sca-sast" },
+            "inputArtifacts": [ { "name": "SourceArtifact" } ],
+            "outputArtifacts": [ { "name": "SastReports" } ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Security-DAST",
+        "actions": [
+          {
+            "name": "ZAP-Baseline",
+            "actionTypeId": { "category": "Build", "owner": "AWS", "provider": "CodeBuild", "version": "1" },
+            "configuration": { "ProjectName": "cloudinnovate-sec-dast" },
+            "inputArtifacts": [ { "name": "SourceArtifact" } ],
+            "outputArtifacts": [ { "name": "DastReports" } ],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Approval",
+        "actions": [
+          {
+            "name": "Manual-Release-Approval",
+            "actionTypeId": { "category": "Approval", "owner": "AWS", "provider": "Manual", "version": "1" },
+            "configuration": { "CustomData": "Security gates passed. Review the Snyk and ZAP reports in the S3 reports bucket before approving the release package." },
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Release",
+        "actions": [
+          {
+            "name": "Package-Release",
+            "actionTypeId": { "category": "Build", "owner": "AWS", "provider": "CodeBuild", "version": "1" },
+            "configuration": { "ProjectName": "cloudinnovate-release-package" },
+            "inputArtifacts": [ { "name": "SourceArtifact" } ],
+            "outputArtifacts": [ { "name": "ReleasePackage" } ],
+            "runOrder": 1
+          }
+        ]
+      }
+    ]
+  }
+}

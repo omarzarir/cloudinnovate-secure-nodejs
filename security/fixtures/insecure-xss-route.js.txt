@@ -1,0 +1,21 @@
+'use strict';
+
+// DELIBERATELY INSECURE TEST FIXTURE: for the failing-security-gate demo only.
+// - Stored as .txt so normal scans, linting and builds never see it.
+// - scripts/demo-failing-gate.sh copies it to src/routes/demo-insecure.js on a disposable
+//   demo/* branch. It is NOT imported by the app, so it is never served or executed.
+// - Never merge it to main.
+//
+// Pattern a SAST tool is expected to look for: user input from the query string written
+// straight into an HTML response (reflected cross-site scripting).
+// Whether Snyk Code actually reports it, and at what severity, depends on your Snyk org and
+// engine version. Record whatever the tool really says; do not assume.
+const express = require('express');
+
+const router = express.Router();
+
+router.get('/demo/greet', (req, res) => {
+  res.send('<h1>Hello ' + req.query.name + '</h1>');
+});
+
+module.exports = router;

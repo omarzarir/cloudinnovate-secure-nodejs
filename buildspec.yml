@@ -1,0 +1,38 @@
+version: 0.2
+
+# CodeBuild project 1 of 4: cloudinnovate-ci-build  (build + unit/integration tests)
+# Pipeline stage: "Build". Input artifact: SourceArtifact. Output artifact: BuildReports.
+
+env:
+  variables:
+    NODE_ENV: "test"
+    # REPORT_BUCKET is set on the CodeBuild project (not here) so the repo holds no account details.
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - node --version
+      - npm --version
+      - npm ci
+  build:
+    commands:
+      - mkdir -p reports
+      - npm run lint
+      - npm run test:ci
+    finally:
+      # Runs even when a test fails, so the test report is preserved.
+      - bash scripts/upload-reports.sh test-results "reports/test-results.xml"
+
+reports:
+  unit-and-integration:
+    files:
+      - "test-results.xml"
+    base-directory: reports
+    file-format: JUNITXML
+
+artifacts:
+  name: BuildReports
+  files:
+    - "reports/test-results.xml"

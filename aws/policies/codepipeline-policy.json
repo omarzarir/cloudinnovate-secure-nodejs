@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ArtifactStoreAccess",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::<ARTIFACT_BUCKET>", "arn:aws:s3:::<ARTIFACT_BUCKET>/*"]
+    },
+    {
+      "Sid": "StartAndWatchOnlyTheseBuilds",
+      "Effect": "Allow",
+      "Action": ["codebuild:StartBuild", "codebuild:BatchGetBuilds"],
+      "Resource": [
+        "arn:aws:codebuild:<REGION>:<ACCOUNT_ID>:project/cloudinnovate-ci-build",
+        "arn:aws:codebuild:<REGION>:<ACCOUNT_ID>:project/cloudinnovate-sec-sca-sast",
+        "arn:aws:codebuild:<REGION>:<ACCOUNT_ID>:project/cloudinnovate-sec-dast",
+        "arn:aws:codebuild:<REGION>:<ACCOUNT_ID>:project/cloudinnovate-release-package"
+      ]
+    },
+    {
+      "Sid": "UseTheGitHubConnectionOnly",
+      "Effect": "Allow",
+      "Action": ["codestar-connections:UseConnection", "codeconnections:UseConnection"],
+      "Resource": "<CONNECTION_ARN>"
+    }
+  ]
+}

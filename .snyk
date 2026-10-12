@@ -1,0 +1,13 @@
+# Snyk policy file. Read automatically by `snyk test`.
+# Add an ignore ONLY with a reason and an expiry, and only after confirming the issue is not
+# exploitable in this app. Ignoring is not remediation: fix or upgrade whenever possible.
+#
+# Example (do not enable without justification):
+# ignore:
+#   SNYK-JS-EXAMPLE-0000000:
+#     - '*':
+#         reason: 'Not reachable: feature unused. Ticket CI-123.'
+#         expires: 2026-12-31T00:00:00.000Z
+version: v1.25.0
+ignore: {}
+patch: {}

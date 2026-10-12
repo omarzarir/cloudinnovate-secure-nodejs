@@ -1,0 +1,38 @@
+version: 0.2
+
+# CodeBuild project 2 of 4: cloudinnovate-sec-sca-sast  (Snyk Open Source + Snyk Code)
+# Pipeline stage: "Security-SCA-SAST". Input: SourceArtifact. Output: SastReports.
+# Project setting: buildspec = buildspecs/sca-sast.yml
+
+env:
+  secrets-manager:
+    # Format: <secret-name>:<json-key>. Secret "cloudinnovate/snyk-token" holds {"SNYK_TOKEN":"..."}.
+    SNYK_TOKEN: "cloudinnovate/snyk-token:SNYK_TOKEN"
+  variables:
+    SNYK_SEVERITY_THRESHOLD: "high"   # low | medium | high | critical
+    SNYK_CODE_REQUIRED: "true"        # set "false" only if Snyk Code is unavailable on your plan
+    SNYK_VERSION: "latest"            # pin an exact version (e.g. 1.1300.0) once you have a known-good run
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - npm ci
+      - npm install -g "snyk@${SNYK_VERSION}"
+      - snyk --version
+  build:
+    commands:
+      - mkdir -p reports
+      - bash scripts/run-snyk-scans.sh
+      - node scripts/security-gate.js --expect snyk_sca,snyk_code --out reports/gate-summary-sast.json
+    finally:
+      # Uploads even if the gate failed. Cannot run if the install phase failed.
+      - bash scripts/upload-reports.sh snyk "reports/snyk-*" "reports/scan-status.txt" "reports/gate-summary-sast.json"
+
+artifacts:
+  name: SastReports
+  files:
+    - "reports/snyk-*"
+    - "reports/scan-status.txt"
+    - "reports/gate-summary-sast.json"

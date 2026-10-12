@@ -1,0 +1,24 @@
+version: 0.2
+
+# CodeBuild project 4 of 4: cloudinnovate-release-package
+# Pipeline stage: "Release" (runs ONLY after the manual approval). Output: ReleasePackage.
+# Produces a versioned tarball; it does not deploy anything.
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - npm ci --omit=dev
+  build:
+    commands:
+      - VERSION="${CODEBUILD_RESOLVED_SOURCE_VERSION:-local}"
+      - mkdir -p release
+      - tar -czf "release/cloudinnovate-${VERSION}.tar.gz" src package.json package-lock.json
+      - sha256sum "release/cloudinnovate-${VERSION}.tar.gz" > "release/cloudinnovate-${VERSION}.tar.gz.sha256"
+      - ls -l release
+
+artifacts:
+  name: ReleasePackage
+  files:
+    - "release/*"

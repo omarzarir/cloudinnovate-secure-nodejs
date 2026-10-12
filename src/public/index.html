@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudInnovate Customer Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">CloudInnovate</div>
+    <span class="badge">Demo data only</span>
+  </header>
+
+  <main class="container">
+    <h1>Customer dashboard</h1>
+
+    <section class="stats" aria-label="Summary">
+      <div class="card"><div class="label">Total customers</div><div class="value" id="stat-total">-</div></div>
+      <div class="card"><div class="label">Active</div><div class="value" id="stat-active">-</div></div>
+      <div class="card"><div class="label">Service status</div><div class="value" id="stat-health">-</div></div>
+    </section>
+
+    <section class="card table-card" aria-label="Customer records">
+      <h2>Customer records</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Email</th><th>Plan</th><th>Status</th></tr>
+        </thead>
+        <tbody id="customer-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="footer">All records are fictional. Built for a DevSecOps course project.</footer>
+  <script src="/app.js"></script>
+</body>
+</html>
