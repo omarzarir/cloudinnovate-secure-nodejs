@@ -32,6 +32,9 @@ function createApp(config = loadConfig()) {
           'default-src': ["'self'"],
           'script-src': ["'self'"],
           'style-src': ["'self'"],
+          // Helmet's default font-src allows any https: origin (ZAP 10055). This app uses
+          // system fonts only, so restrict fonts to our own origin.
+          'font-src': ["'self'"],
           'img-src': ["'self'", 'data:'],
           'object-src': ["'none'"],
           'frame-ancestors': ["'none'"],
@@ -39,17 +42,28 @@ function createApp(config = loadConfig()) {
         }
       },
       crossOriginResourcePolicy: { policy: 'same-origin' },
+      crossOriginEmbedderPolicy: { policy: 'require-corp' },
       referrerPolicy: { policy: 'no-referrer' }
     })
   );
 
-  app.use(express.json({ limit: config.jsonBodyLimit }));
+  // Permissions-Policy: switch off browser features this app never uses (ZAP 10063).
+  app.use((req, res, next) => {
+    res.set(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()'
+    );
+    next();
+  });
 
-  // Cache-Control for API responses: sensitive data must not be cached by shared proxies.
-  app.use('/api', (req, res, next) => {
+  // Cache-Control for ALL responses (API, static files and 404s): nothing is stored by
+  // shared proxies or browsers (ZAP 10049 / 10049-non-cacheable).
+  app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
+
+  app.use(express.json({ limit: config.jsonBodyLimit }));
 
   app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html', maxAge: 0 }));
   app.use(healthRoutes);

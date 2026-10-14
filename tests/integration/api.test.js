@@ -38,6 +38,22 @@ test('API responses are marked no-store', async () => {
   assert.equal(res.headers['cache-control'], 'no-store');
 });
 
+test('hardened headers from the first ZAP baseline are present (remediation)', async () => {
+  const res = await request(app).get('/');
+  const csp = res.headers['content-security-policy'];
+  assert.match(csp, /font-src 'self'(;|$)/, 'font-src must not allow https: wildcard');
+  assert.ok(!/font-src[^;]*https:/.test(csp));
+  assert.match(res.headers['permissions-policy'], /camera=\(\)/);
+  assert.equal(res.headers['cross-origin-embedder-policy'], 'require-corp');
+});
+
+test('static files and 404 responses are marked no-store', async () => {
+  for (const url of ['/', '/app.js', '/styles.css', '/robots.txt']) {
+    const res = await request(app).get(url);
+    assert.equal(res.headers['cache-control'], 'no-store', url);
+  }
+});
+
 test('GET /api/customers lists fictional customers', async () => {
   const res = await request(app).get('/api/customers');
   assert.equal(res.status, 200);
