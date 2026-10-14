@@ -9,6 +9,7 @@ env:
     # Format: <secret-name>:<json-key>. Secret "cloudinnovate/snyk-token" holds {"SNYK_TOKEN":"..."}.
     SNYK_TOKEN: "cloudinnovate/snyk-token:SNYK_TOKEN"
   variables:
+    SNYK_CFG_ORG: "omarzarir"         # Snyk org slug; makes the CLI use this org for Snyk Code
     SNYK_SEVERITY_THRESHOLD: "high"   # low | medium | high | critical
     SNYK_CODE_REQUIRED: "true"        # set "false" only if Snyk Code is unavailable on your plan
     SNYK_VERSION: "latest"            # pin an exact version (e.g. 1.1300.0) once you have a known-good run
