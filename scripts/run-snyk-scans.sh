@@ -38,16 +38,21 @@ fi
 echo "=== Snyk Open Source (SCA): snyk test (threshold: $THRESHOLD) ==="
 snyk test \
   --severity-threshold="$THRESHOLD" \
-  --json-file-output="$REPORT_DIR/snyk-sca.json" \
-  --html-file-output="$REPORT_DIR/snyk-sca.html" 2>&1 | tee "$REPORT_DIR/snyk-sca.txt"
+  --json-file-output="$REPORT_DIR/snyk-sca.json" 2>&1 | tee "$REPORT_DIR/snyk-sca.txt"
 record snyk_sca "${PIPESTATUS[0]}"
+
+# --html-file-output is a preview flag not present in released CLIs, so build the HTML
+# report from the JSON with snyk-to-html. Best effort only: it never affects the gate.
+if [ -s "$REPORT_DIR/snyk-sca.json" ]; then
+  npx --yes snyk-to-html -i "$REPORT_DIR/snyk-sca.json" -o "$REPORT_DIR/snyk-sca.html" >/dev/null 2>&1 \
+    || echo "NOTE: HTML report not generated (snyk-to-html unavailable); JSON and text reports are kept."
+fi
 
 echo "=== Snyk Code (SAST): snyk code test (threshold: $CODE_THRESHOLD) ==="
 snyk code test \
   --severity-threshold="$CODE_THRESHOLD" \
   --sarif-file-output="$REPORT_DIR/snyk-code.sarif" \
-  --json-file-output="$REPORT_DIR/snyk-code.json" \
-  --html-file-output="$REPORT_DIR/snyk-code.html" 2>&1 | tee "$REPORT_DIR/snyk-code.txt"
+  --json-file-output="$REPORT_DIR/snyk-code.json" 2>&1 | tee "$REPORT_DIR/snyk-code.txt"
 record snyk_code "${PIPESTATUS[0]}"
 
 echo "Recorded exit codes:"
